@@ -6,7 +6,7 @@
 - 手动安装：在 `Application` 构建时显式 `install(Component.Factory)`、`install(Plugin.Factory)`。
 - JVM 自动发现：通过 `ComponentFactoryProvider`、`PluginFactoryProvider` 配合 `META-INF/services` 或 `module-info.java` 暴露实现。
 
-`QQ Guild`、`KOOK`、`OneBot11` 等官方组件也遵循这类分发方式。
+标准组件采用同样的安装和分发方式。
 
 ## 最小交付单元
 

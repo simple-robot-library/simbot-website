@@ -1,3 +1,7 @@
+---
+switcher-label: JavaAPI风格
+---
+
 # Spring Boot
 
 simbot Spring Boot starter 基于核心库实现，提供对 Spring Boot 应用的快速集成能力。
@@ -234,6 +238,93 @@ public class MyEventHandlers {
 </li>
 </list>
 </tip>
+
+### 注册应用拦截器 {id=register-application-interceptors}
+
+在 Spring Boot 3 starter 中，可以把 `SimbotInterceptorRegistrar` 实现声明为 Spring Bean。
+启用 `@EnableSimbot` 后，默认处理器会在事件调度器配置完成后、Bot 自动加载前，依次调用这些 Bean 的 `register` 方法。
+
+下面的 Bean 为 [消息发送拦截点](advanced-message-send-interception.md) 注册拦截器，去除文本消息首尾的空白。Java 示例中的 `@Bean` 方法放在 Spring 的配置类中。
+
+<tabs group="Code">
+<tab title="Kotlin" group-key="Kotlin">
+
+```Kotlin
+import love.forte.simbot.interception.onMessageSend
+
+@Component
+class TrimOutgoingText : SimbotInterceptorRegistrar {
+    override fun register(registrar: InterceptorRegistrar) {
+        registrar.onMessageSend { _, context, chain ->
+            val text = context.message as? InteractionMessage.Text
+            val next = if (text == null) context else
+                context.withMessage(InteractionMessage.valueOf(text.text.trim()))
+            chain.proceed(next)
+        }
+    }
+}
+```
+
+</tab>
+<tab title="Java" group-key="Java">
+
+```Java
+@Bean
+SimbotInterceptorRegistrar trimOutgoingText() {
+    return registrar -> registrar.register(MessageSendInterceptionPoint.INSTANCE, PriorityConstant.DEFAULT,
+            Interceptors.blocking((point, context, chain) -> {
+                if (context.getMessage() instanceof InteractionMessage.Text text) {
+                    return chain.proceed(context.withMessage(InteractionMessage.valueOf(text.getText().strip())));
+                }
+                return chain.proceed(context);
+            }));
+}
+```
+{switcher-key="%jb%"}
+
+```Java
+@Bean
+SimbotInterceptorRegistrar trimOutgoingText() {
+    return registrar -> registrar.register(MessageSendInterceptionPoint.INSTANCE, PriorityConstant.DEFAULT,
+            Interceptors.async((point, context, chain) -> {
+                if (context.getMessage() instanceof InteractionMessage.Text text) {
+                    return chain.proceed(context.withMessage(InteractionMessage.valueOf(text.getText().strip())));
+                }
+                return chain.proceed(context);
+            }));
+}
+```
+{switcher-key="%ja%"}
+
+<tip switcher-key="%jr%">
+
+响应式示例需要 `org.jetbrains.kotlinx:kotlinx-coroutines-reactive:%coroutines-version%`，它会引入 Reactive Streams。
+
+</tip>
+
+```Java
+@Bean
+SimbotInterceptorRegistrar trimOutgoingText() {
+    return registrar -> registrar.register(MessageSendInterceptionPoint.INSTANCE, PriorityConstant.DEFAULT,
+            Interceptors.reactive((point, context, chain) -> {
+                if (context.getMessage() instanceof InteractionMessage.Text text) {
+                    return chain.proceed(context.withMessage(InteractionMessage.valueOf(text.getText().strip())));
+                }
+                return chain.proceed(context);
+            }));
+}
+```
+{switcher-key="%jr%"}
+
+</tab>
+</tabs>
+
+可以声明多个 `SimbotInterceptorRegistrar` Bean。某个 Bean 注册时报错，默认处理器会记录异常并继续处理其余 Bean，已注册的拦截器仍然有效。
+如需接管整个注册过程，可提供 `SimbotInterceptorRegistrarProcessor` Bean 来替换默认处理器。
+注册优先级和注销方式参见 [注册拦截器](advanced-interceptor.md#register-interceptors)。
+
+Spring Boot 2 兼容 starter 可通过 simbot `Application` 的 `interceptorManager` 手动注册，
+例如在 `love.forte.simbot.spring2.configuration.application.SimbotApplicationPreConfigurer` 中完成，以便在 Bot 自动加载前生效。
 
 ## 可配置项
 
@@ -648,67 +739,14 @@ bot的配置文件路径默认为
 
 ### 获取 Application、BotManager 或 Bot {id=get-bot}
 
-
-在配合使用 Spring Boot 时，你可以直接通过bean注入的方式得到 `Application` 实例。
-
-<tabs group="Code">
-<tab title="Kotlin" group-key="Kotlin">
-
-```Kotlin
-@Component
-class MyComponent 
-@Autowired // 其实注解可以省略，这里只是为了让'注入'行为比较显眼儿 
-constructor(
-    private val application: Application // 构造注入 Application
-    
-) {
-    // ...
-}
-```
-
-</tab>
-<tab title="Java" group-key="Java">
-
-```Java
-@Component
-public class MyComponent {
-    private final Application application;
-    
-    @Autowired // 其实注解可以省略，这里只是为了让'注入'行为比较显眼儿 
-    public MyComponent(Application application) { // 构造注入 Application
-        this.application = application;
-    }
-    
-    // ...
-}
-```
-
-</tab>
-</tabs>
-
-你也可以基于此间接地获取 `BotManager`、`Bot` 等其他信息。
+通过构造器注入 `Application`。
 
 <tabs group="Code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
 @Component
-class MyComponent(
-    private val application: Application
-) {
-    // 假设这里是个定时任务
-    // 或者其他什么跟事件没关系的地方
-    fun runTask() {
-        // 得到所有的BotManager并遍历
-        for (botManager in application.botManagers) {
-            // ...
-            // 得到每一个BotManager中的所有已注册且未被关闭的Bot并遍历
-            for (bot in botManager.all()) {
-                // ...
-            }
-        }
-    }
-}
+class MyComponent(private val application: Application)
 ```
 
 </tab>
@@ -722,19 +760,32 @@ public class MyComponent {
     public MyComponent(Application application) {
         this.application = application;
     }
+}
+```
 
-    // 假设这里是个定时任务
-    // 或者其他什么跟事件没关系的地方
-    public void runTask() {
-        // 得到所有的BotManager并遍历
-        for (var botManager : application.getBotManagers()) {
-            // ...
-            // 得到每一个BotManager中的所有已注册且未被关闭的Bot并遍历
-            for (var it = botManager.all().iterator(); it.hasNext(); ) {
-                var bot = it.next();
-                // ...
-            }
-        }
+</tab>
+</tabs>
+
+例如拿到 `Application` 后，可遍历各个 `BotManager` 中已注册且未关闭的 Bot。
+
+<tabs group="Code">
+<tab title="Kotlin" group-key="Kotlin">
+
+```Kotlin
+for (manager in application.botManagers) {
+    for (bot in manager.all()) {
+        println(bot.id)
+    }
+}
+```
+
+</tab>
+<tab title="Java" group-key="Java">
+
+```Java
+for (var manager : application.getBotManagers()) {
+    for (var bots = manager.all().iterator(); bots.hasNext(); ) {
+        System.out.println(bots.next().getId());
     }
 }
 ```

@@ -1,5 +1,4 @@
 # 实现消息 API
-<primary-label ref="doc-wip" />
 
 标准API中定义了诸多与消息相关的API与类型。
 它们由组件进行实现或扩展，来达成实现功能的目的。
@@ -125,6 +124,20 @@ Mono.from(chat.sendReactive(message))
 
 </tab>
 </tabs>
+
+## 接入发送拦截 {id="message-send-interception"}
+
+<secondary-label ref="since-5.0"/>
+
+组件需要主动将公开的发送和回复入口接入 `MessageSendInterceptionPoint`。从 `PluginConfigureContext.interceptorManager` 取得应用的管理器，将它作为 `InterceptorContainer` 传给 Bot。每次逻辑发送只进入一条链，发送终端使用下游收到的消息和选项。
+
+对外声明具体回执类型时，使用 `invokeWithReceipt<R>` 校验最终结果。实际发送成功后，由发送终端异步投递 `MessageSentEvent`。上下文的扩展和复制约定见 [为组件接入消息拦截](advanced-message-send-interception.md#implement)。
+
+## 实现发送与回复选项
+
+发送入口通过 `SendOption` 接受附加参数，回复入口使用 `ReplyOption`。组件可以按协议实现这两个接口。构造拦截上下文时按原顺序保存调用方传入的选项，直到终端才按最终选项补全组件默认值并校验冲突。
+
+实现带选项的重载时，无法满足已识别选项的要求应在发出请求前报告异常，来自其他组件的未知扩展选项通常可以忽略。标准选项及调用示例参见 [发送与回复选项](basic-messages.md#send-options)。
 
 ## 消息回执
 

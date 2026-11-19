@@ -19,23 +19,16 @@
 
 ### 启用 simbot
 
-在 Spring Boot 启动类上添加 `@EnableSimbot`：
+在已有的 Spring Boot 启动类上添加 `love.forte.simbot.spring.EnableSimbot`。
 
 <tabs group="code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```kotlin
 import love.forte.simbot.spring.EnableSimbot
-import org.springframework.boot.autoconfigure.SpringBootApplication
-import org.springframework.boot.runApplication
-
 @EnableSimbot
 @SpringBootApplication(proxyBeanMethods = false)
 class MyApplication
-
-fun main(args: Array<String>) {
-    runApplication<MyApplication>(*args)
-}
 ```
 
 </tab>
@@ -43,15 +36,10 @@ fun main(args: Array<String>) {
 
 ```java
 import love.forte.simbot.spring.EnableSimbot;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-
 @EnableSimbot
 @SpringBootApplication
 public class MyApplication {
-    public static void main(String[] args) {
-        SpringApplication.run(MyApplication.class, args);
-    }
+    // 保留已有的启动入口。
 }
 ```
 
@@ -101,6 +89,10 @@ public class MyEventHandlers {
 
 `Event` 可监听多种事件。需要处理消息时，可以换成具体的消息事件类型，参见 [](basic-event-listener.md)。
 
+### 注册拦截器
+
+将 `SimbotInterceptorRegistrar` 声明为 Spring Bean，可在 Bot 自动加载前注册消息发送等应用拦截器。参见 [注册应用拦截器](Spring-Boot.md#register-application-interceptors)。
+
 ## 安装组件以及组件配置
 
 选择 [](start-use-components.md) 中的平台组件，按照它的手册添加依赖和 Ktor 客户端引擎。
@@ -108,12 +100,7 @@ public class MyEventHandlers {
 
 ## 注册Bot
 
-多数官方组件支持通过配置文件自动注册 Bot。将对应平台的配置放入资源目录下的 `simbot-bots/`，
-文件名以 `.bot.json` 结尾。配置内容请参考所选组件的快速开始：
-
-- [开始使用 QQ 组件](component-qq-guild-start-using.md)
-- [开始使用 KOOK 组件](component-kook-start-using.md)
-- [开始使用 OneBot 11 组件](component-onebot-v11-start-using.md)
+支持配置文件自动注册的组件可从资源目录下的 `simbot-bots/` 加载 Bot 配置，文件名以 `.bot.json` 结尾。配置字段见所选组件的使用手册。
 
 默认情况下，starter 会扫描配置文件并启动注册的 Bot。扫描路径、自动启动等选项见 [](Spring-Boot.md#注册bot)。
 

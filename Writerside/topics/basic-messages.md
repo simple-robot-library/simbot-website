@@ -493,20 +493,84 @@ sendSupport.sendBlocking(messageContent);
 
 <secondary-label ref="since-5.0"/>
 
-`SendSupport.send(...)` 与 `ReplySupport.reply(...)` 新增带可变参数选项的重载，
-分别接收 `SendOption` 和 `ReplyOption`。字符串、`Message` 与 `MessageContent` 均支持这些重载。
+发送和回复都可以附加选项。纯文本、`Message` 和 `MessageContent` 均提供带可变参数的重载。
+
+| 选项类型 | 调用入口 | 用途 |
+| --- | --- | --- |
+| `SendOption` | `SendSupport.send(...)` | 为主动发送指定参数，例如组件定义的消息模板。 |
+| `ReplyOption` | `ReplySupport.reply(...)` | 为当前回复指定参数，例如更改引用目标或省略引用。 |
+
+`SendOption` 和 `ReplyOption` 位于 `love.forte.simbot.ability`，均可由组件扩展。具体选项的适用范围、默认值和冲突规则见对应的组件文档。以下示例中的 `sendOption` 和 `replyOption` 分别代表该入口支持的 `SendOption` 和 `ReplyOption`。一次调用可以传入多个选项。
+
+<tabs group="Code">
+<tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-val sendOptions: Array<out SendOption> = ...
-sendSupport.send("text", *sendOptions)
-
-val replyOptions: Array<out ReplyOption> = ...
-replySupport.reply("text", *replyOptions)
+val sent = sendSupport.send("通知", sendOption)
+val replied = replySupport.reply("收到", replyOption)
 ```
 
-具体选项由组件或其他实现方扩展。
-实现方遇到已知但无法满足的选项时，应抛出明确的异常；未知选项通常忽略。
-标准接口的默认实现会委托到不带选项的原有方法，因此选项是否生效仍取决于具体实现。
+</tab>
+<tab title="Java" group-key="Java">
+
+```Java
+var sent = sendSupport.sendAsync("通知", sendOption);
+var replied = replySupport.replyAsync("收到", replyOption);
+```
+{switcher-key="%ja%"}
+
+```Java
+var sent = sendSupport.sendBlocking("通知", sendOption);
+var replied = replySupport.replyBlocking("收到", replyOption);
+```
+{switcher-key="%jb%"}
+
+```Java
+var sent = sendSupport.sendReactive("通知", sendOption);
+var replied = replySupport.replyReactive("收到", replyOption);
+```
+{switcher-key="%jr%"}
+
+</tab>
+</tabs>
+
+实现方通常会忽略未知的扩展选项。已识别的选项无法满足时，应抛出明确的异常。`SendSupport` 的默认重载会委托到无选项方法。`ReplySupport` 的默认重载也会委托处理扩展选项，遇到无法处理的 `StandardReplyOption` 时会在发送前抛出 `UnsupportedOperationException`。
+
+在接入 [消息发送拦截](advanced-message-send-interception.md) 的入口，拦截器可以读取或整体替换选项。初始上下文按调用顺序保留显式选项，发送终端依据最终选项构造请求并补全组件默认值。实际发送成功后，组件会异步投递 [`MessageSentEvent`](basic-event.md#message-sent-event)。
+
+#### 标准回复选项 {id="standard-reply-options"}
+
+`StandardReplyOption` 定义通用的回复选项。标准组件实现支持 `NO_REFERENCE`，用于省略回复默认添加的引用，以及直接传入 `MessageContent` 时继承的引用。
+
+<tabs group="Code">
+<tab title="Kotlin" group-key="Kotlin">
+
+```Kotlin
+val receipt = replySupport.reply("收到", StandardReplyOption.NO_REFERENCE)
+```
+
+</tab>
+<tab title="Java" group-key="Java">
+
+```Java
+var receipt = replySupport.replyAsync("收到", StandardReplyOption.NO_REFERENCE);
+```
+{switcher-key="%ja%"}
+
+```Java
+var receipt = replySupport.replyBlocking("收到", StandardReplyOption.NO_REFERENCE);
+```
+{switcher-key="%jb%"}
+
+```Java
+var receipt = replySupport.replyReactive("收到", StandardReplyOption.NO_REFERENCE);
+```
+{switcher-key="%jr%"}
+
+</tab>
+</tabs>
+
+若最终选项、显式传入的消息链或原生请求同时指定引用，组件会在发出请求前抛出 `IllegalArgumentException`。实现无法验证或满足这项要求时会抛出 `UnsupportedOperationException`。平台用于处理被动回复的关联字段仍按各自协议发送。
 
 ### 发送回执 MessageReceipt
 

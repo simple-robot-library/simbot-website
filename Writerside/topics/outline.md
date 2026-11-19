@@ -59,8 +59,7 @@ simbot 基于 **Java11**, 为运行时模块提供 JVM 平台实现以及相应�
 
 ## Bot风格
 
-simbot 主要用于对接 Bot 平台, 例如 QQ机器人、KOOK机器人和 OneBot 协议实现等，
-因此 simbot 的 API 设计也是以 Bot 为起点进行设计的。
+simbot 通过组件对接不同的 Bot 平台和协议，API 围绕 Bot 及其能力展开。
 
 ## 高性能异步事件调度框架
 

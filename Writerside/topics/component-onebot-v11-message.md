@@ -1,8 +1,11 @@
 # 消息
 
-## 标准消息元素
-
 作为一个simbot组件，OneBot组件理所当然的会支持部分simbot核心库所定义的标准消息元素。
+
+组件的 `send(...)` 和 `reply(...)` 可通过 [消息发送拦截器](advanced-message-send-interception.md) 调整消息与选项。
+需要查看群或私聊目标时，可读取 `OneBotMessageSendContext` 和 `OneBotMessageReplyContext` 的 `destination`。
+
+## 标准消息元素
 
 <deflist>
 <def id="Text" title="Text">
@@ -249,8 +252,9 @@ var element = OneBotMessageSegments.toElement(video);
 
 [引用回复](https://github.com/botuniverse/onebot-11/blob/master/message/segment.md#回复)
 
-如果使用 `reply` API 发送消息，且消息链中没有其他的内容为 `OneBotReply` 的元素，
-则会自动附加一个。
+群消息事件的 `reply(...)` 在构造发送请求时默认引用当前消息。可传入 `OneBotMessageReplyOption.quote(id)` 指定其他消息。
+私聊回复也接受此选项，省略时不自动添加引用。消息链中已有的 `OneBotReply` 元素优先于选项。
+回复时可用 [`StandardReplyOption.NO_REFERENCE`](basic-messages.md#standard-reply-options) 省略默认引用和从消息内容继承的引用。若消息链显式含有 `OneBotReply`，组件会在发送前报告冲突。
 
 </def>
 <def id="OneBotRps" title="OneBotRps">
@@ -295,4 +299,3 @@ var element = OneBotMessageSegments.toElement(video);
 
 </def>
 </deflist>
-

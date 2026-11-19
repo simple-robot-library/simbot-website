@@ -610,122 +610,68 @@ public static void configure(Application application) {
 ```Kotlin
 @Component
 class MyHandles {
-    /**
-     * 此处是一个标准库中通用的类型：子频道消息事件
-     * 在KOOK组件中，它的真实实现类型会是 KookChannelMessageEvent
-     */
     @Listener
     suspend fun onChannelMessage(event: ChatChannelMessageEvent) {
-        println("ChatChannelMessageEvent: $event")
+        println(event)
     }
-    
-    /**
-     * 此处监听的是KOOK组件中的专属类型：普通频道内的消息事件。
-     * 并且过滤消息：消息中的文本消息去除前后空字符后，等于 '你好'
-     */
+
     @Listener
     @ContentTrim
     @Filter("你好")
     suspend fun onMessage(event: KookChannelMessageEvent) {
-        println("KookChannelMessageEvent: $event")
-        // 回复消息
         event.reply("你也好")
     }
 }
-
-
 ```
 
 </tab>
 <tab title="Java" group-key="Java">
 
+先在 Spring Bean 中注册标准事件处理器。
+
 ```Java
 @Component
 public class MyHandles {
-    /**
-     * 此处是一个标准库中通用的类型：子频道消息事件
-     * 在KOOK组件中，它的真实实现类型会是 KookChannelMessageEvent
-     */
     @Listener
     public void onChannelMessage(ChatChannelMessageEvent event) {
-        System.out.println("ChatChannelMessageEvent: " + event);
+        System.out.println(event);
     }
+}
+```
 
-    /**
-     * 此处监听的是KOOK组件中的专属类型：普通频道内的消息事件。
-     * 并且过滤消息：消息中的文本消息去除前后空字符后，等于 '你好'
-     */
-    @Listener
-    @ContentTrim
-    @Filter("你好")
-    public CompletableFuture<?> onMessage(KookChannelMessageEvent event) {
-        System.out.println("KookChannelMessageEvent: " + event);
-        return event.replyAsync("你也好");
-        // 可以直接返回任意 Future 类型，
-        // 或者返回 EventResult，其中包裹着 Future 类型。
-    }
+再把下面的方法加入 `MyHandles`，处理组件专属事件。消息文本去除首尾空白后匹配“你好”时，监听器会回复消息。
+
+```Java
+@Listener
+@ContentTrim
+@Filter("你好")
+public CompletableFuture<?> onMessage(KookChannelMessageEvent event) {
+    return event.replyAsync("你也好");
 }
 ```
 {switcher-key=%ja%}
 
 ```Java
-@Component
-public class MyHandles {
-    /**
-     * 此处是一个标准库中通用的类型：子频道消息事件
-     * 在KOOK组件中，它的真实实现类型会是 KookChannelMessageEvent
-     */
-    @Listener
-    public void onChannelMessage(ChatChannelMessageEvent event) {
-        System.out.println("ChatChannelMessageEvent: " + event);
-    }
-
-    /**
-     * 此处监听的是KOOK组件中的专属类型：普通频道内的消息事件。
-     * 并且过滤消息：消息中的文本消息去除前后空字符后，等于 '你好'
-     */
-    @Listener
-    @ContentTrim
-    @Filter("你好")
-    public void onMessage(KookChannelMessageEvent event) {
-        System.out.println("KookChannelMessageEvent: " + event);
-        event.replyBlocking("你也好");
-    }
+@Listener
+@ContentTrim
+@Filter("你好")
+public void onMessage(KookChannelMessageEvent event) {
+    event.replyBlocking("你也好");
 }
 ```
 {switcher-key=%jb%}
 
 ```Java
-@Component
-public class MyHandles {
-    /**
-     * 此处是一个标准库中通用的类型：子频道消息事件
-     * 在KOOK组件中，它的真实实现类型会是 KookChannelMessageEvent
-     */
-    @Listener
-    public void onChannelMessage(ChatChannelMessageEvent event) {
-        System.out.println("ChatChannelMessageEvent: " + event);
-    }
-
-    /**
-     * 此处监听的是KOOK组件中的专属类型：普通频道内的消息事件。
-     * 并且过滤消息：消息中的文本消息去除前后空字符后，等于 '你好'
-     */
-    @Listener
-    @ContentTrim
-    @Filter("你好")
-    public Mono<?> onMessage(KookChannelMessageEvent event) {
-        System.out.println("KookChannelMessageEvent: " + event);
-        return Mono.from(event.replyReactive("你也好"));
-        // 可以直接返回任意(kotlinx.coroutines支持的)响应式类型，
-        // 不过需要注意，确保运行时环境中有对应的依赖，
-        // 以Mono为例，需要添加 [[[kotlinx-coroutines-reactor|https://github.com/Kotlin/kotlinx.coroutines/tree/master/reactive]]]
-        // 也可以返回 EventResult，其中包裹着响应式类型。
-    }
+@Listener
+@ContentTrim
+@Filter("你好")
+public Mono<?> onMessage(KookChannelMessageEvent event) {
+    return Mono.from(event.replyReactive("你也好"));
 }
 ```
 {switcher-key=%jr%}
 
+监听方法的返回值可使用异步或响应式类型，也可通过 `EventResult` 包装。使用响应式类型时，参见 [响应式桥接](java-friendly.md#reactive-bridging)。
 
 </tab>
 </tabs>

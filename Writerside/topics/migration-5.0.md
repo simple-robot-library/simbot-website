@@ -53,6 +53,32 @@ Kotlin 代码使用这些 API 时需要明确添加对应的 `@OptIn(...)`，例
 组件开发者实现带发送或回复选项的重载时，应自行解析选项。
 标准接口的默认实现会委托到原有的不带选项的方法，具体实现未重写时会忽略选项。
 
+## 拦截器与消息发送 {id="message-send-interception"}
+
+应用新增通用拦截器管理器，可按拦截点注册拦截器。修改发送或回复内容、调整选项及终止发送，使用 `MessageSendInterceptionPoint`。
+事件处理流程中的 `EventInterceptor` 和 `EventDispatchInterceptor` 仍通过事件分发器配置。相关入口见 [](advanced-interceptor.md)。
+
+自行实现 `Application` 或 `PluginConfigureContext` 时，需要实现新增的 `interceptorManager` 属性。应用和插件配置上下文应提供同一个管理器，组件由此取得应用注册的拦截器。
+
+`InternalMessageInteractionEvent`、`SendSupportInteractionEvent`、`ReplySupportInteractionEvent` 及其派生的发送和回复事件均以 `ERROR` 级别废弃。
+OneBot v11 和 QQ 组件也以同一级别废弃对应的接口，已移除旧事件的具体实现并停止分发。
+
+| 原有用法 | 迁移方式 |
+| --- | --- |
+| 监听 `*PreSendEvent` 或 `*PreReplyEvent` 并修改 `currentMessage` | 注册消息发送拦截器，将 `context.withMessage(...)` 返回的新上下文交给 `chain.proceed(...)`。通过 `context.originalMessage` 读取调用时传入的消息。 |
+| 通过旧事件的具体子类型区分来源或目标 | 按 `MessageSendContext.Send` 或 `Reply` 区分发送与回复，通过 `source` 查看调用对象，通过组件上下文的 `destination` 查看目标类型和 ID。 |
+| 监听 `*PostSendEvent` 或 `*PostReplyEvent` | 监听 `MessageSentEvent`，从 `context` 和 `receipt` 获取实际发送信息。 |
+| 捕获 `InternalInterceptionException`、`OneBotInternalInterceptionException` 或 `QGInternalInterceptionException` | 处理拦截器实际抛出的异常，包括取消异常。旧异常类型与 `InternalInterceptionEvent` 均以 `ERROR` 级别废弃。 |
+
+`InteractionMessage` 及组件的原生消息包装仍可用于新拦截器。各组件接入的入口、协议选项及 Java 示例见
+[](advanced-message-send-interception.md)。
+
+### KOOK 私聊文本回执
+
+`KookUserChat.send(String)` 的声明返回类型从 `KookMessageCreatedReceipt` 放宽为 `KookMessageReceipt`。
+依赖 `nonce`、`timestamp` 等具体回执属性的代码应先检查回执类型。
+Java 的 `sendBlocking(String)` 返回签名也随之改变，已有调用代码需要重新编译。
+
 ## QQ 组件
 
 QQ 组件在至 5.0 时更新了若干能力与变更。

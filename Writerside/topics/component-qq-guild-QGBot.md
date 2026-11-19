@@ -869,101 +869,53 @@ Mono.from(guildRelation.channelReactive(Identifies.of(1234L)))
 </tab>
 </tabs>
 
-### 消息发送 {id='qgbot-send-to'}
+### 按 ID 发送消息 {id='qgbot-send-to'}
 
-除了使用频道中获取到的子频道对象 `QGChannel` 的 `send` 直接发送、
-使用消息事件中的 `reply` 发送消息等方式以外，
-`QGBot` 本身提供了一些可以跳过获取频道这一环节、直接根据 `ID` 发送消息的 API
-`QGBot.sendTo`。
+`QGBot.sendTo` 按文字子频道 ID 发送，`QGBot.sendDmsTo` 按频道私聊会话的 `guildId` 发送。
+它们省去查询频道或会话对象的步骤，均支持字符串、`Message` 和 `MessageContent`。
+消息链可包含 `At` 等消息元素。需要为被动发送指定消息 ID 时，可加入 `QGReplyTo`。
 
-> 这也是为了避免能够发送消息、但是没有查看频道信息权限的情况。
+官方 Bot 实现通过 [消息发送拦截器](advanced-message-send-interception.md) 处理这些入口。
+`QGMessageSendContext.source` 为 Bot，`destination` 分别为 `QGMessageSendTarget.Channel` 和 `QGMessageSendTarget.Dms`。
+按 ID 直发的 `target()` 返回 `null`，目标类型和 ID 可从 `destination` 读取。
+
+以下示例先向文字子频道发送消息，再向频道私聊会话发送消息。
 
 <tabs group="code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-val bot: QGBot = ...
-bot.sendTo("channel id".ID, "消息内容")
-bot.sendTo("channel id".ID, "消息内容".toText() + At("user id".ID))
+bot.sendTo(channelId, "频道消息")
+bot.sendDmsTo(dmsId, "私聊消息")
 ```
 
 </tab>
 <tab title="Java" group-key="Java">
 
-<if switcher-key="%ja%">
+```Java
+var receipt = bot.sendToAsync(channelId, "频道消息")
+        .thenCompose(ignored -> bot.sendDmsToAsync(dmsId, "私聊消息"));
+```
+{switcher-key="%ja%"}
 
 ```Java
-QGBot bot = ...
-
-var sendTask1 = bot.sendToAsync(Identifies.of("channel id"), "消息内容");
-var sendTask2 = bot.sendToAsync(Identifies.of("channel id"), Messages.of(
-        Text.of("文本消息"),
-        At.of(Identifies.of("user id"))
-));
-
-// 如果有需要，记得异常处理
-sendTask1.exceptionally(err -> ...);
-sendTask2.exceptionally(err -> ...);
+bot.sendToBlocking(channelId, "频道消息");
+bot.sendDmsToBlocking(dmsId, "私聊消息");
 ```
-
-或者有顺序地执行这两个任务：
+{switcher-key="%jb%"}
 
 ```Java
-QGBot bot = ...
-
-var sendTask = bot.sendToAsync(Identifies.of("channel id"), "消息内容")
-        .thenCompose(($) -> bot.sendToAsync(Identifies.of("channel id"), Messages.of(
-                Text.of("文本消息"),
-                At.of(Identifies.of("user id"))
-        )));
+var receipt = Mono.from(bot.sendToReactive(channelId, "频道消息"))
+        .then(Mono.from(bot.sendDmsToReactive(dmsId, "私聊消息")));
 ```
-
-如果希望在事件处理器中，处理器需要等待所有异步任务完成后再进行下一个处理器，则返回这个 future，
-否则会不会等待。
-
-```Java
-QGBot bot = ...
-
-var sendTask1 = bot.sendToAsync(...);
-var sendTask2 = bot.sendToAsync(...);
-
-return CompletableFuture.allOf(sendTask1, sendTask2)
-        .thenApply($ -> EventResult.empty()); // 任务全部完成后，返回事件结果
-```
-
-</if>
-
-<if switcher-key="%jb%">
-
-```Java
-QGBot bot = ...
-
-bot.sendToBlocking(Identifies.of("channel id"), "消息内容");
-bot.sendToBlocking(Identifies.of("channel id"), Messages.of(
-        Text.of("文本消息"),
-        At.of(Identifies.of("user id"))
-));
-```
-
-</if>
-
-<if switcher-key="%jr%">
-
-```Java
-QGBot bot = ...;
-
-Mono.from(bot.sendToReactive(Identifies.of("channel id"), "消息内容"))
-        .then(Mono.from(bot.sendToReactive(Identifies.of("channel id"), Messages.of(
-                Text.of("文本消息"),
-                At.of(Identifies.of("user id"))
-        ))))
-        .subscribe(ignored -> {}, Throwable::printStackTrace);
-```
-
-</if>
+{switcher-key="%jr%"}
 
 </tab>
 </tabs>
+
+标有 `QGInternalApi` 的 `sendMessage`、`sendGroupMessage` 和 `sendUserMessage` 扩展在官方 Bot 实现中也会进入拦截链。
+它们的 `onEachPre`、`onEachPost` 回调延迟到发送终端执行，拦截器短路时不会执行。回调参数为 `crossinline`，调用方可使用带标签的局部返回。
+底层通用 API 的直接请求绕过此拦截链。
 
 
 ## 入群自动审批策略 {id="group-join-approval-strategies"}

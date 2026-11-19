@@ -291,7 +291,7 @@ dispatcher.register(
 
 <if switcher-key="%jr%">
 
-拦截器可以使用异步形式，事件处理器返回响应式结果：
+响应式监听器可配合异步事件拦截器使用。
 
 ```Java
 var dispatcher = ...;
@@ -309,52 +309,31 @@ dispatcher.register(
 </tab>
 </tabs>
 
+有关作用范围、执行顺序和上下文替换，参见 [事件监听器拦截](advanced-interceptor.md#listener-interceptors)。
+
 ## 事件处理器 EventListener
 
 事件处理器 `EventListener` 是一个函数接口类型, 它定义了处理事件的方式：接收一个 `EventListenerContext`
 , 然后经过处理, 返回 `EventResult`。
 
-<tip>
-在 Java 中, 你可以通过 `EventListeners` 的静态工厂API来通过 Java 友好的 lambda 方式构建阻塞或异步风格的实例。
+在 Java 中，`EventListeners` 提供接收回调的静态工厂。以下示例通过 `Event.class` 指定事件类型。也可以调用仅接收回调的重载。
 
 ```Java
-var eventListener = EventListeners.async(context -> {
-    // 处理事件...
-    return CompletableFuture.completedFuture(EventResult.empty()); // 返回处理结果
-});
+var listener = EventListeners.async(Event.class, (context, event) ->
+        CompletableFuture.completedFuture(EventResult.empty()));
 ```
-
 {switcher-key="%ja%"}
 
 ```Java
-var eventListener = EventListeners.async(Event.class, (context, event) -> {
-    // 处理事件...
-    return CompletableFuture.completedFuture(EventResult.empty()); // 返回处理结果
-});
+var listener = EventListeners.block(Event.class, (context, event) -> EventResult.empty());
 ```
-
-{switcher-key="%ja%"}
-
-```Java
-var eventListener = EventListeners.block(context -> {
-    // 处理事件...
-
-    return EventResult.empty(); // 返回处理结果
-});
-```
-
 {switcher-key="%jb%"}
 
 ```Java
-var eventListener = EventListeners.block(Event.class, (context, event) -> {
-    // 处理事件...
-
-    return EventResult.empty(); // 返回处理结果
-});
+var listener = EventListeners.nonBlock(Event.class, (context, event) ->
+        EventResult.of(Mono.fromRunnable(() -> System.out.println(event))));
 ```
-
-{switcher-key="%jb%"}
-</tip>
+{switcher-key="%jr%"}
 
 
 ## 事件处理结果 EventResult {id="EventResult"}
@@ -513,18 +492,15 @@ var eventListener = EventListeners.block(Event.class, (context, event) -> {
 
 ## 注解 API
 
-simbot 定义了一套**注解API**，用来支持使用注解快速实现事件处理逻辑。
-这套注解API主要由 `Spring Boot starter` 进行实现。
+simbot 的 Quantcat 注解 API 可以声明事件监听器。在 Spring Boot 中，可用 `@Listener` 标记已注册 Bean 上的监听方法。
 
 <tabs group="Code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-class MyListeners {
-    @Listener // 注解API，标记一个函数为事件处理函数
-    suspend fun handle(event: Event) {
-        // ...   
-    }
+@Listener
+suspend fun handle(event: Event) {
+    println(event)
 }
 ```
 
@@ -532,21 +508,16 @@ class MyListeners {
 <tab title="Java" group-key="Java">
 
 ```Java
-public class MyListeners {
-    @Listener // 注解API，标记一个函数为事件处理函数
-    public void handle(Event event) {
-        // ...   
-    }
+@Listener
+public void handle(Event event) {
+    System.out.println(event);
 }
 ```
 
 </tab>
 </tabs>
 
-它被命名为 `quantcat(量子猫)`，
-你可以前往文章
-[量子猫](advanced-quantcat.md)
-来了解更多。
+监听方法的参数、返回值和过滤选项见 [Quantcat 注解 API](advanced-quantcat.md)。
 
 ## 事件推送
 

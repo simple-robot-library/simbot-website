@@ -15,160 +15,55 @@ switcher-label: JavaAPI风格
 
 ## 创建与启动
 
+启动时可用 `config` 设置应用选项，用 `eventDispatcher` 配置事件调度器，
+并通过 `install(...)` 安装[组件和插件](components-and-plugins.md)。
+
 <tabs group="Code">
 <tab title="Kotlin" group-key="Kotlin">
 
-在 Kotlin 中, 使用 `launchApplication(Factory) { config... }` 配置并启动一个 `Application`。
-
-其中, `Factory` 是 `Application` 的工厂实例, 在 `simbot-core` 中它是 `Simple`。
+`launchApplication` 接收应用工厂。核心库提供 `Simple` 工厂。
 
 ```Kotlin
 val app = launchApplication(Simple) {
-    config {
-        // 一些 Application 的配置, 例如协程上下文
-        coroutineContext = Dispatchers.Default
-    }
-
-    // 一些事件调度器的配置, 例如协程上下文、拦截器等
+    config { coroutineContext = Dispatchers.Default }
     eventDispatcher {
-        coroutineContext = Dispatchers.Default
-        addInterceptor { `this` ->
-            // intercept..
-            `this`.invoke() // invoke
-        }
-        addDispatchInterceptor { `this` ->
-            // intercept..
-            `this`.invoke() // invoke
-        }
-    }
-
-    // 安装组件或插件
-    install(...)
-
-    // 安装组件或插件, 以及额外的配置
-    install(...) {
-        // ...
+        addInterceptor { invoke() }
+        addDispatchInterceptor { invoke() }
     }
 }
 ```
 
-`Simple` 实现提供一个简写扩展函数：`launchSimpleApplication`：
-
-```Kotlin
-val app = launchSimpleApplication {
-    // ...
-}
-```
+也可以把同样的配置传给 `launchSimpleApplication { ... }`。
 
 </tab>
 <tab title="Java" group-key="Java">
 
-在 Java 中, 使用 `Applications.launchApplicationXxx(Factory) { config... }` 
-配置并启动一个 `Application`。
-
-其中, `Factory` 是 `Application` 的工厂实例, 在 `simbot-core` 中它是 `Simple.INSTANCE`。
+在 Java 中使用 `Simple.INSTANCE` 作为应用工厂。
 
 ```Java
 var applicationAsync = Applications.launchApplicationAsync(Simple.INSTANCE, appConfigurer -> {
-    // Application 的配置信息
-    appConfigurer.config(appConfig -> {
-        // 比如配置协程上下文
-        // 此处仅做示例：配置一个自定义的线程池到上下文中。
-        // 并不建议非常随意的使用 Executors 中的内容。再强调一遍, 此处仅作为示例。
-        appConfig.setCoroutineContext(ExecutorsKt.from(Executors.newCachedThreadPool()));
-    });
-
-
-    // 事件调度器的配置信息
-    appConfigurer.eventDispatcher(dispatcherConfig -> {
-        // 例如可以配置协程上下文、添加拦截器之类的。
-        // 配置协程上下文上面有示例的, 此处就不再重复了, 是类似的效果。
-
-        // 添加一个事件处理拦截器
-        dispatcherConfig.addInterceptor(EventInterceptors.async(context -> {
-            // 拦截...
-            // 假设：重新设置事件处理过程中的 `plainText`, 去除其前后空白字符
-            var listenerContext = context.getSource().getEventListenerContext();
-            var plainText = listenerContext.getPlainText();
-            listenerContext.setPlainText(plainText == null ? null : plainText.trim());
-
-            return context.invoke();
-        }));
-
-        // 安装组件、插件, 以及可选的进行配置
-        appConfigurer.install(...);
-        appConfigurer.install(..., config -> {
-            // 配置...
-        });
-    });
+    appConfigurer.config(config -> config.setCoroutineContext(Dispatchers.getDefault()));
+    appConfigurer.eventDispatcher(config ->
+            config.addInterceptor(EventInterceptors.async(context -> context.invoke())));
 });
-
-// 异步结果可转化为 CompletableFuture
 var future = applicationAsync.asFuture();
-// ...
-
 ```
 {switcher-key="%ja%"}
 
 ```Java
 var application = Applications.launchApplicationBlocking(Simple.INSTANCE, appConfigurer -> {
-    // Application 的配置信息
-    appConfigurer.config(appConfig -> {
-        // 比如配置协程上下文
-        // 此处仅做示例：配置一个自定义的线程池到上下文中。
-        // 并不建议非常随意的使用 Executors 中的内容。再强调一遍, 此处仅作为示例。
-        appConfig.setCoroutineContext(ExecutorsKt.from(Executors.newCachedThreadPool()));
-    });
-
-
-    // 事件调度器的配置信息
-    appConfigurer.eventDispatcher(dispatcherConfig -> {
-        // 例如可以配置协程上下文、添加拦截器之类的。
-        // 配置协程上下文上面有示例的, 此处就不再重复了, 是类似的效果。
-
-        // 添加一个事件处理拦截器
-        dispatcherConfig.addInterceptor(EventInterceptors.block(context -> {
-            // 拦截...
-            // 假设：重新设置事件处理过程中的 `plainText`, 去除其前后空白字符
-            var listenerContext = context.getSource().getEventListenerContext();
-            var plainText = listenerContext.getPlainText();
-            listenerContext.setPlainText(plainText == null ? null : plainText.trim());
-
-            return context.invoke();
-        }));
-
-        // 安装组件、插件, 以及可选的进行配置
-        appConfigurer.install(...);
-        appConfigurer.install(...,config -> {
-            // 配置...
-        });
-    });
+    appConfigurer.config(config -> config.setCoroutineContext(Dispatchers.getDefault()));
+    appConfigurer.eventDispatcher(config ->
+            config.addInterceptor(EventInterceptors.block(context -> context.invoke())));
 });
-
-// ...
 ```
 {switcher-key="%jb%"}
 
 ```Java
 var applicationAsync = Applications.launchApplicationAsync(Simple.INSTANCE, appConfigurer -> {
-    appConfigurer.config(appConfig -> {
-        appConfig.setCoroutineContext(ExecutorsKt.from(Executors.newCachedThreadPool()));
-    });
-
-    appConfigurer.eventDispatcher(dispatcherConfig -> {
-        dispatcherConfig.addInterceptor(EventInterceptors.async(context -> {
-            var listenerContext = context.getSource().getEventListenerContext();
-            var plainText = listenerContext.getPlainText();
-            listenerContext.setPlainText(plainText == null ? null : plainText.trim());
-
-            return context.invoke();
-        }));
-
-        appConfigurer.install(...);
-        appConfigurer.install(..., config -> {
-            // 配置...
-        });
-    });
+    appConfigurer.config(config -> config.setCoroutineContext(Dispatchers.getDefault()));
+    appConfigurer.eventDispatcher(config ->
+            config.addInterceptor(EventInterceptors.async(context -> context.invoke())));
 });
 
 Mono.fromFuture(applicationAsync.asFuture())
@@ -208,6 +103,14 @@ Mono.fromFuture(applicationAsync.asFuture())
 application.cancel()
 application.join()
 ```
+
+## 拦截器管理 {id="interceptor-manager"}
+
+<secondary-label ref="since-5.0"/>
+
+每个应用持有一个 `InterceptorManager`，应用安装的插件也能通过配置上下文取得这个管理器。用它可以注册、查询和注销 [通用拦截器](advanced-interceptor.md#register-interceptors)，例如为应用注册 [消息发送拦截器](advanced-message-send-interception.md#register)。
+
+事件调度和事件监听器的拦截器通过 [事件调度器配置](advanced-interceptor.md#dispatch-interceptors) 或监听器的注册属性添加。
 
 ## 事件处理器的注册
 

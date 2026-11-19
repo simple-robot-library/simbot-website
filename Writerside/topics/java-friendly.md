@@ -223,6 +223,17 @@ Mono.from(bot.startReactive())
 
 响应式链需要订阅后才会执行。返回 `null` 的桥接调用只发送完成信号，后续操作应通过 `then` 组合。
 
+### 桥接的协程上下文与取消 {id="bridge-context"}
+
+<secondary-label ref="changed-5.0"/>
+
+- `runInNoScopeBlocking` 与 `Reserve.block()` 的默认阻塞策略遵循 `runBlocking`。调用线程会等待本次协程及其子任务完成。上下文中的父任务可以取消本次调用，线程中断也会请求取消并抛出 `InterruptedException`。业务异常直接传播。
+- `SuspendReserve` 的阻塞及列表收集转换器使用显式传入的上下文。转为 Reactor 或 RxJava 响应式类型时，显式上下文覆盖作用域中对应的上下文元素，执行生命周期由订阅管理。生成的响应式桥接也使用传入的执行上下文，并由订阅负责取消。
+- 为 `EventListeners.block`、`JBlockingApplicationLauncher` 或 `JBlockingSuspendApplicationEventHandler` 配置 Java 阻塞回调时，执行上下文不得包含 `Job`。应用启动器和阶段处理器现在可随父调用取消而中断可中断的回调，回调抛出的 `InterruptedException` 会转换为取消异常。
+- 默认阻塞策略已移除长时间等待日志。`simbot.blockingRunner.waitTimeoutMilliseconds`、`simbot.blockingRunner.disableWaitTimeout` 和 `simbot.blockingRunner.waitTimeoutLogIfVirtual` 已失效。此前使用的内部入口 `runInNoScopeBlockingWithoutTimeoutDebug` 已废弃，可改用 `runInNoScopeBlocking`。
+
+通过 Java 实现拦截器的方式见 [Java 拦截器适配器](advanced-interceptor.md#java-interceptors)。
+
 ## 集成 Spring Boot
 
 simbot 提供 Spring Boot starter 模块，具有对 Spring Boot 的集成能力。

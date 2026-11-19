@@ -1,3 +1,7 @@
+---
+switcher-label: Java API 风格
+---
+
 # 群聊 QGGroup
 
 <note>
@@ -237,9 +241,43 @@ process<QGGroupMessageCreateEvent> { event ->
 }
 ```
 
-`reply(...)` 会尝试附加引用回复效果。
-对 `QGGroupMessageCreateEvent.reply(...)` 的发送前、发送后拦截事件分别是
-`QGGroupMessageCreateEventPreReplyEvent` 与 `QGGroupMessageCreateEventPostReplyEvent`。
+`QGGroup.send(...)` 与群消息事件的 `reply(...)` 都经过 [消息发送拦截器](advanced-message-send-interception.md)。
+需要区分两种操作时，可分别匹配 `QGMessageSendContext` 和 `QGMessageReplyContext`。
+两者的 `destination` 均为 `QGMessageSendTarget.Group`，提供群 OpenID。
+旧的 `QGGroupMessageCreateEventPreReplyEvent` 和 `QGGroupMessageCreateEventPostReplyEvent` 已停止分发并按 `ERROR` 级别废弃。
+
+`reply(...)` 默认引用当前消息。传入 `QGMessageReferenceOption` 可指定其他消息作为引用，消息链中的 `QGReference` 优先。
+默认引用在构造请求时补全。回复时可用 [`StandardReplyOption.NO_REFERENCE`](basic-messages.md#standard-reply-options) 省略 `message_reference`。被动回复的 `msgId` 和 `msgSeq` 仍按对应入口的规则处理。
+
+以下示例通过 `referenceId` 指定要引用的消息。
+
+<tabs group="code">
+<tab title="Kotlin" group-key="Kotlin">
+
+```Kotlin
+val receipt = event.reply("收到", QGMessageReferenceOption.create(referenceId))
+```
+
+</tab>
+<tab title="Java" group-key="Java">
+
+```Java
+var receipt = event.replyAsync("收到", QGMessageReferenceOption.create(referenceId));
+```
+{switcher-key="%ja%"}
+
+```Java
+var receipt = event.replyBlocking("收到", QGMessageReferenceOption.create(referenceId));
+```
+{switcher-key="%jb%"}
+
+```Java
+var receipt = Mono.from(event.replyReactive("收到", QGMessageReferenceOption.create(referenceId)));
+```
+{switcher-key="%jr%"}
+
+</tab>
+</tabs>
 
 <note>
 在群消息事件中使用 `content().send(...)` 或 `reply(...)` 时，QQ 平台可能会自动添加 `@目标` 效果。

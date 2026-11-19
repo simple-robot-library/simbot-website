@@ -593,116 +593,68 @@ public static void configure(Application application) {
 ```Kotlin
 @Component
 class MyHandles {
-    /**
-     * 此处是一个标准库中通用的类型：聊天群消息事件
-     */
     @Listener
     suspend fun onGroupMessage(event: ChatGroupMessageEvent) {
-        println("ChatGroupMessageEvent: $event")
+        println(event)
     }
 
-    /**
-     * 此处监听的是OneBot组件中的专属类型：OneBot的好友消息事件
-     * 并且过滤消息：消息中的文本消息去除前后空字符后，等于 '你好'
-     */
     @Listener
     @ContentTrim
     @Filter("你好")
     suspend fun onFriendMessage(event: OneBotFriendMessageEvent) {
-        println("OneBotFriendMessageEvent: $event")
-        // 回复消息
         event.reply("你也好")
     }
 }
-
-
 ```
 
 </tab>
 <tab title="Java" group-key="Java">
 
+先在 Spring Bean 中注册标准事件处理器。
+
 ```Java
 @Component
 public class MyHandles {
-    /**
-     * 此处是一个标准库中通用的类型：聊天群消息事件
-     */
     @Listener
     public void onGroupMessage(ChatGroupMessageEvent event) {
-        System.out.println("ChatGroupMessageEvent: " + event);
+        System.out.println(event);
     }
+}
+```
 
-    /**
-     * 此处监听的是OneBot组件中的专属类型：OneBot的好友消息事件
-     * 并且过滤消息：消息中的文本消息去除前后空字符后，等于 '你好'
-     */
-    @Listener
-    @ContentTrim
-    @Filter("你好")
-    public CompletableFuture<?> onFriendMessage(OneBotFriendMessageEvent event) {
-        System.out.println("OneBotFriendMessageEvent: " + event);
-        return event.replyAsync("你也好");
-        // 可以直接返回任意 CompletableFuture 类型
-    }
+再把下面的方法加入 `MyHandles`，处理组件专属事件。消息文本去除首尾空白后匹配“你好”时，监听器会回复消息。
+
+```Java
+@Listener
+@ContentTrim
+@Filter("你好")
+public CompletableFuture<?> onFriendMessage(OneBotFriendMessageEvent event) {
+    return event.replyAsync("你也好");
 }
 ```
 {switcher-key=%ja%}
 
 ```Java
-@Component
-public class MyHandles {
-    /**
-     * 此处是一个标准库中通用的类型：聊天群消息事件
-     */
-    @Listener
-    public void onGroupMessage(ChatGroupMessageEvent event) {
-        System.out.println("ChatGroupMessageEvent: " + event);
-    }
-
-    /**
-     * 此处监听的是OneBot组件中的专属类型：OneBot的好友消息事件
-     * 并且过滤消息：消息中的文本消息去除前后空字符后，等于 '你好'
-     */
-    @Listener
-    @ContentTrim
-    @Filter("你好")
-    public void onFriendMessage(OneBotFriendMessageEvent event) {
-        System.out.println("OneBotFriendMessageEvent: " + event);
-        event.replyBlocking("你也好");
-    }
+@Listener
+@ContentTrim
+@Filter("你好")
+public void onFriendMessage(OneBotFriendMessageEvent event) {
+    event.replyBlocking("你也好");
 }
 ```
 {switcher-key=%jb%}
 
 ```Java
-@Component
-public class MyHandles {
-    /**
-     * 此处是一个标准库中通用的类型：聊天群消息事件
-     */
-    @Listener
-    public void onGroupMessage(ChatGroupMessageEvent event) {
-        System.out.println("ChatGroupMessageEvent: " + event);
-    }
-
-    /**
-     * 此处监听的是OneBot组件中的专属类型：OneBot的好友消息事件
-     * 并且过滤消息：消息中的文本消息去除前后空字符后，等于 '你好'
-     */
-    @Listener
-    @ContentTrim
-    @Filter("你好")
-    public Mono<?> onFriendMessage(OneBotFriendMessageEvent event) {
-        System.out.println("OneBotFriendMessageEvent: " + event);
-        return Mono.from(event.replyReactive("你也好"));
-        // 可以直接返回任意(kotlinx.coroutines支持的)响应式类型，
-        // 不过需要注意，确保运行时环境中有对应的依赖，
-        // 以Mono为例，需要添加 [[[kotlinx-coroutines-reactor|https://github.com/Kotlin/kotlinx.coroutines/tree/master/reactive]]]
-    }
+@Listener
+@ContentTrim
+@Filter("你好")
+public Mono<?> onFriendMessage(OneBotFriendMessageEvent event) {
+    return Mono.from(event.replyReactive("你也好"));
 }
 ```
 {switcher-key=%jr%}
 
+监听方法的返回值可使用异步或响应式类型，也可通过 `EventResult` 包装。使用响应式类型时，参见 [响应式桥接](java-friendly.md#reactive-bridging)。
 
 </tab>
 </tabs>

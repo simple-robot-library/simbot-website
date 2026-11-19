@@ -150,7 +150,9 @@
     </toc-element>
     <toc-element topic="advanced.md">
         <toc-element topic="advanced-quantcat.md"/>
-        <toc-element topic="advanced-interceptor.md"/>
+        <toc-element topic="advanced-interceptor.md">
+            <toc-element topic="advanced-message-send-interception.md"/>
+        </toc-element>
         <toc-element topic="extension-continuous-session.md"/>
         <toc-element topic="component-dev.md">
             <toc-element toc-title="实现组件库">

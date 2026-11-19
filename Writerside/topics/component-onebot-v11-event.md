@@ -240,7 +240,7 @@ v1.4.0 之前，`OneBotNotifyEvent` 实现 `MemberEvent` ，
 </def>
 
 <def id="OneBotInternalEvent" title="OneBotInternalEvent">
-与OneBot协议本身无关的用于内部流转或拦截的事件。
+由组件内部产生的事件。
 <deflist>
 <def id="OneBotBotStageEvent" title="OneBotBotStageEvent">
 与OneBot协议本身无关的Bot的阶段事件。
@@ -254,172 +254,25 @@ v1.4.0 之前，`OneBotNotifyEvent` 实现 `MemberEvent` ，
 </deflist>
 </def>
 
-<def id="OneBotInternalMessageInteractionEvent" title="OneBotInternalMessageInteractionEvent">
+<def id="OneBotInternalMessageInteractionEvent" title="旧消息交互事件">
 
-OneBot 组件中与 Message 交互有关的事件。
+自 `5.0` 起，`OneBotInternalMessageInteractionEvent`、其发送和回复子类型以及
+`OneBotInternalInterceptionException` 均按 `ERROR` 级别废弃。组件已移除旧事件的具体实现并停止分发。
 
-> 自 `v1.6.0` 起添加。可参考 [OneBot组件#177](https://github.com/simple-robot/simbot-component-onebot/pull/177)。
-
-**基础类型**
-
-<deflist>
-<def id="OneBotInternalMessagePreSendEvent" title="OneBotInternalMessagePreSendEvent">
-OneBot 组件针对消息发送前的拦截事件。
-继承 <code>InternalMessagePreSendEvent</code>
-</def>
-<def id="OneBotInternalMessagePostSendEvent" title="OneBotInternalMessagePostSendEvent">
-OneBot 组件针对消息发送后的通知事件。
-继承 <code>InternalMessagePostSendEvent</code>
-</def>
-</deflist>
-
-**`SendSupport` 相关类型**
-
-<deflist>
-<def id="OneBotSendSupportInteractionEvent" title="OneBotSendSupportInteractionEvent">
-<code>SendSupport.send</code> 的行为事件
-</def>
-<def id="OneBotSendSupportPreSendEvent" title="OneBotSendSupportPreSendEvent">
-<code>SendSupport.send</code> 的拦截事件
-</def>
-<def id="OneBotSendSupportPostSendEvent" title="OneBotSendSupportPostSendEvent">
-<code>SendSupport.send</code> 的通知事件
-</def>
-</deflist>
-
-**`SendSupport` 相关类型细分子类型**
-
-<deflist>
-<def id="OneBotGroupInteractionEvent" title="OneBotGroupInteractionEvent">
-<code>OneBotGroup.send</code> 的行为事件
-<deflist>
-<def id="OneBotGroupPreSendEvent" title="OneBotGroupPreSendEvent">
-<code>OneBotGroup.send</code> 的拦截事件
-</def>
-<def id="OneBotGroupPostSendEvent" title="OneBotGroupPostSendEvent">
-<code>OneBotGroup.send</code> 的通知事件
-</def>
-</deflist>
-</def>
-<def id="OneBotFriendInteractionEvent" title="OneBotFriendInteractionEvent">
-<code>OneBotFriend.send</code> 的行为事件
-<deflist>
-<def id="OneBotFriendPreSendEvent" title="OneBotFriendPreSendEvent">
-<code>OneBotFriend.send</code> 的拦截事件
-</def>
-<def id="OneBotFriendPostSendEvent" title="OneBotFriendPostSendEvent">
-<code>OneBotFriend.send</code> 的通知事件
-</def>
-</deflist>
-</def>
-<def id="OneBotMemberInteractionEvent" title="OneBotMemberInteractionEvent">
-<code>OneBotMember.send</code> 的行为事件
-<deflist>
-<def id="OneBotMemberPreSendEvent" title="OneBotMemberPreSendEvent">
-<code>OneBotMember.send</code> 的拦截事件
-</def>
-<def id="OneBotMemberPostSendEvent" title="OneBotMemberPostSendEvent">
-<code>OneBotMember.send</code> 的通知事件
-</def>
-</deflist>
-</def>
-</deflist>
-
-**`ReplySupport` (`MessageEvent`) 相关类型**
-
-<deflist>
-<def id="OneBotMessageEventInteractionEvent" title="OneBotMessageEventInteractionEvent">
-<code>OneBotMessageEvent.reply</code> 的行为事件
-</def>
-<def id="OneBotMessageEventPreReplyEvent" title="OneBotMessageEventPreReplyEvent">
-<code>OneBotMessageEvent.reply</code> 的拦截事件
-</def>
-<def id="OneBotMessageEventPostReplyEvent" title="OneBotMessageEventPostReplyEvent">
-<code>OneBotMessageEvent.reply</code> 的通知事件
-</def>
-</deflist>
-
-**`ReplySupport` (`MessageEvent`) 相关类型细分子类型**
-
-**群聊相关**
-
-<deflist>
-<def id="OneBotGroupMessageEventInteractionEvent" title="OneBotGroupMessageEventInteractionEvent">
-<code>OneBotGroupMessageEvent.reply</code> 的行为事件
-</def>
-<def id="OneBotGroupMessageEventPreReplyEvent" title="OneBotGroupMessageEventPreReplyEvent">
-<code>OneBotGroupMessageEvent.reply</code> 的拦截事件
-</def>
-<def id="OneBotGroupMessageEventPostReplyEvent" title="OneBotGroupMessageEventPostReplyEvent">
-<code>OneBotGroupMessageEvent.reply</code> 的通知事件
-</def>
-<def id="OneBotNormalGroupMessageEventInteractionEvent" title="OneBotNormalGroupMessageEventInteractionEvent">
-<code>OneBotNormalGroupMessageEvent.reply</code> 的行为事件
-</def>
-<def id="OneBotNormalGroupMessageEventPreReplyEvent" title="OneBotNormalGroupMessageEventPreReplyEvent">
-<code>OneBotNormalGroupMessageEvent.reply</code> 的拦截事件
-</def>
-<def id="OneBotNormalGroupMessageEventPostReplyEvent" title="OneBotNormalGroupMessageEventPostReplyEvent">
-<code>OneBotNormalGroupMessageEvent.reply</code> 的通知事件
-</def>
-<def id="OneBotAnonymousGroupMessageEventInteractionEvent" title="OneBotAnonymousGroupMessageEventInteractionEvent">
-<code>OneBotAnonymousGroupMessageEvent.reply</code> 的行为事件
-</def>
-<def id="OneBotAnonymousGroupMessageEventPreReplyEvent" title="OneBotAnonymousGroupMessageEventPreReplyEvent">
-<code>OneBotAnonymousGroupMessageEvent.reply</code> 的拦截事件
-</def>
-<def id="OneBotAnonymousGroupMessageEventPostReplyEvent" title="OneBotAnonymousGroupMessageEventPostReplyEvent">
-<code>OneBotAnonymousGroupMessageEvent.reply</code> 的通知事件
-</def>
-<def id="OneBotNoticeGroupMessageEventInteractionEvent" title="OneBotNoticeGroupMessageEventInteractionEvent">
-<code>OneBotNoticeGroupMessageEvent.reply</code> 的行为事件
-</def>
-<def id="OneBotNoticeGroupMessageEventPreReplyEvent" title="OneBotNoticeGroupMessageEventPreReplyEvent">
-<code>OneBotNoticeGroupMessageEvent.reply</code> 的拦截事件
-</def>
-<def id="OneBotNoticeGroupMessageEventPostReplyEvent" title="OneBotNoticeGroupMessageEventPostReplyEvent">
-<code>OneBotNoticeGroupMessageEvent.reply</code> 的通知事件
-</def>
-</deflist>
-
-**私聊相关**
-
-<deflist>
-<def id="OneBotPrivateMessageEventInteractionEvent" title="OneBotPrivateMessageEventInteractionEvent"> 
-<code>OneBotPrivateMessageEvent.reply</code> 的行为类型
-</def>
-<def id="OneBotPrivateMessageEventPreReplyEvent" title="OneBotPrivateMessageEventPreReplyEvent"> 
-<code>OneBotPrivateMessageEvent.reply</code> 的拦截类型
-</def>
-<def id="OneBotPrivateMessageEventPostReplyEvent" title="OneBotPrivateMessageEventPostReplyEvent"> 
-<code>OneBotPrivateMessageEvent.reply</code> 的通知类型
-</def>
-<def id="OneBotGroupPrivateMessageEventInteractionEvent" title="OneBotGroupPrivateMessageEventInteractionEvent"> 
-<code>OneBotGroupPrivateMessageEvent.reply</code> 的行为类型
-</def>
-<def id="OneBotGroupPrivateMessageEventPreReplyEvent" title="OneBotGroupPrivateMessageEventPreReplyEvent"> 
-<code>OneBotGroupPrivateMessageEvent.reply</code> 的拦截类型
-</def>
-<def id="OneBotGroupPrivateMessageEventPostReplyEvent" title="OneBotGroupPrivateMessageEventPostReplyEvent"> 
-<code>OneBotGroupPrivateMessageEvent.reply</code> 的通知类型
-</def>
-<def id="OneBotFriendMessageEventInteractionEvent" title="OneBotFriendMessageEventInteractionEvent"> 
-<code>OneBotFriendMessageEvent.reply</code> 的行为类型
-</def>
-<def id="OneBotFriendMessageEventPreReplyEvent" title="OneBotFriendMessageEventPreReplyEvent"> 
-<code>OneBotFriendMessageEvent.reply</code> 的拦截类型
-</def>
-<def id="OneBotFriendMessageEventPostReplyEvent" title="OneBotFriendMessageEventPostReplyEvent"> 
-<code>OneBotFriendMessageEvent.reply</code> 的通知类型
-</def>
-</deflist>
+发送和回复前的逻辑迁至 `MessageSendInterceptionPoint`。发送成功通知迁至下述 [MessageSentEvent](#message-sent-event)。
+如需区分旧监听器所对应的操作，可按上下文的 `source` 或 `destination` 筛选。详见 [](advanced-message-send-interception.md)。
 
 </def>
 </deflist>
-
 </def>
 
 </deflist>
+
+### 消息发送成功通知 {id="message-sent-event"}
+
+OneBot 组件通过标准的 [MessageSentEvent](basic-event.md#message-sent-event) 通知发送或回复成功。
+监听时可按 `event.bot` 筛选 `OneBotBot`，也可通过 `OneBotMessageSendContext` 和 `OneBotMessageReplyContext` 区分操作。
+两种上下文的 `destination` 提供群或私聊目标的类型及 ID，无需调用 `target()` 解析实体。
 
 ### 未知事件
 

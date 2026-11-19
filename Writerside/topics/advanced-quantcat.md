@@ -77,6 +77,10 @@ public Mono<?> listen3(Event event) {
     - `Event` 或某个子类型 (上一条所述)
     - `EventListener`
 
+## 监听器拦截 @Interceptor
+
+在 `@Listener` 函数上使用 `@Interceptor`，可为该监听器注册专属拦截器。`@ContentTrim` 也是基于它实现的，会清理匹配用文本的首尾空白。自定义注解工厂及示例见 [在 Quantcat 监听函数中使用拦截器](advanced-interceptor.md#quantcat-interceptors)。
+
 ## 事件过滤 @Filter
 
 `@Filter` 配合 `@Listener`, 用于简化对**文本**的匹配和一些已知的样板信息的匹配。
@@ -158,15 +162,12 @@ public void listen2(Event event) {
 <deflist type="medium">
 <def title="INTERCEPTOR">
 
-将 Filter 中的逻辑作为对应的事件处理器的专属拦截器 `EventInterceptor` 注册。
-使用此模式则可以通过**优先级**的控制来使其与其他拦截器之间的关系（例如全局注册的拦截器）。
+将过滤逻辑注册为该监听器的 `EventInterceptor`。用 `priority` 设置它与其他监听器拦截器的执行顺序，包括通过调度器注册的拦截器。
 
 </def>
 <def title="IN_LISTENER">
 
-作为一段逻辑注入到事件处理器的前置中。
-由于最终执行逻辑是与事件处理器的逻辑“融为一体”的,
-所以使用此模式时, `Filter` 所产生的逻辑始终会在所有拦截器之后执行。
+在拦截器放行后、执行监听函数前运行过滤逻辑。
 
 </def>
 </deflist>

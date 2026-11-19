@@ -17,8 +17,7 @@ switcher-label: Java API 风格
 </li>
 </list>
 
-本章将主要介绍第 **1** 种方式: 使用 API 发送消息。而与 **消息元素** 相关的内容可前往参考
-<a href="component-kook-message-element.md"/>。
+本章介绍原生 API 调用、组件发送入口及其拦截行为。消息元素的用法见 [](component-kook-message-element.md)。
 
 ## 使用 API
 
@@ -299,3 +298,79 @@ Bot bot = kookBot.getSourceBot(); // 得到标准库的 Bot
 - 正在编写更底层封装
 
 </tip>
+
+## 消息发送拦截与选项 {id="message-send-interception"}
+
+<secondary-label ref="since-5.0"/>
+
+官方组件的频道、私聊、成员发送与消息事件回复经过 [消息发送拦截器](advanced-message-send-interception.md)。
+`KookChatCapableChannel.send(request)` 及接收 `quote`、`nonce`、`tempTargetId` 的组件重载也经过拦截。
+直接执行 `KookBot.requestData(api)` 或 `api.requestDataBy(bot)` 会绕过消息拦截链。
+
+### 协议选项
+
+`KookChannelMessageSendOption` 可用于发送与回复。频道发送支持以下选项，私聊请求只使用 `quote` 与 `nonce`。
+
+| 选项 | 作用 |
+| --- | --- |
+| `quote(id)` | 引用指定消息。 |
+| `nonce(value)` | 添加由平台原样返回的 nonce。 |
+| `tempTarget(id)` | 将频道消息仅发送给指定用户。 |
+| `defaultTempTarget(id)` | 为消息链中的 `KookTempTarget.Current` 提供用户 ID。 |
+| `template(id)` | 使用指定模板，消息内容作为模板输入。 |
+
+相同类型的选项只能出现一次。重复选项会抛出 `IllegalArgumentException`，未识别的选项会被忽略。
+消息链显式携带的 `MessageReference` 和 `KookTempTarget` 可覆盖转换消息链时使用的默认值。
+频道消息事件的 `reply(...)` 在构造请求时默认引用当前消息。来自其他用户的频道消息还会为 `KookTempTarget.Current` 提供消息作者的 ID。
+回复时可用 [`StandardReplyOption.NO_REFERENCE`](basic-messages.md#standard-reply-options) 省略引用。临时目标、nonce 等协议选项继续由发送终端处理。
+
+以下示例为 `KookChatCapableChannel` 发送的消息指定模板。
+
+<tabs group="code">
+<tab title="Kotlin" group-key="Kotlin">
+
+```Kotlin
+val receipt = channel.send(input, KookChannelMessageSendOption.template(templateId))
+```
+
+</tab>
+<tab title="Java" group-key="Java">
+
+```Java
+var receipt = channel.sendAsync(input, KookChannelMessageSendOption.template(templateId));
+```
+{switcher-key="%ja%"}
+
+```Java
+var receipt = channel.sendBlocking(input, KookChannelMessageSendOption.template(templateId));
+```
+{switcher-key="%jb%"}
+
+```Java
+var receipt = Mono.from(channel.sendReactive(input, KookChannelMessageSendOption.template(templateId)));
+```
+{switcher-key="%jr%"}
+
+</tab>
+</tabs>
+
+### 原生频道请求
+
+通过 `send(SendChannelMessageApi)` 发送时，拦截上下文的消息是 `KookChannelRequestMessage`。
+可以读取 `request` 的 `type`、`targetId`、`content`、`quote`、`nonce`、`tempTargetId` 与 `templateId`。
+原生字段随请求传递，初始选项列表为空。
+
+在拦截器中添加对应选项可覆盖当前请求的 `quote`、`nonce`、`tempTargetId` 或 `templateId`。
+未覆盖的字段取自当前请求。要清空请求本身的字段或改变其目标，请构造新的原生请求并通过 `withMessage(...)` 传给下游。
+上下文的 `destination` 保留调用入口确定的目标描述，实际原生请求按其自带的 `targetId` 发送。
+
+### 通过消息扩展发送
+
+`Message.sendToChannel`、`sendToDirectByTargetId` 和 `sendToDirectByChatCode` 在传入官方组件 Bot 时也进入拦截链。
+此时 `source` 为扩展函数的接收消息，`destination` 分别为 `KookMessageSendTarget.Channel`、`User` 和 `ChatCode`。
+
+三个扩展的签名均返回 `KookMessageReceipt?`，消息拦截点要求非空回执。
+使用官方 Bot 时，消息转换未产生任何请求会在发送终端抛出 `NullPointerException`，也不会发出成功通知。
+传入自定义 `KookBot` 实现时，扩展直接调用消息转换和发送流程，未产生有效请求时返回 `null`。
+
+`KookUserChat.send(String)` 的回执类型为 `KookMessageReceipt`，具体回执可能由拦截器替换。

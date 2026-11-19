@@ -38,11 +38,13 @@ switcher-label: JavaAPI风格
 - 依赖坐标为 `love.forte.simbot:simbot-core-spring-boot-starter-v2`
 - `@EnableSimbot` 位于 `love.forte.simbot.spring2`
 - 相关配置、处理器与应用实现主要位于 `love.forte.simbot.spring2.*`
-- Java 最低要求 11 不是 17（与 simbot 本体的要求一致）
+- 最低要求为 Java 11
 
 ## 使用
 
 ### 启用 simbot
+
+在已有的 Spring Boot 启动类上添加 `love.forte.simbot.spring2.EnableSimbot`。
 
 <tabs group="Code">
 <tab title="Kotlin" group-key="Kotlin">
@@ -53,10 +55,6 @@ import love.forte.simbot.spring2.EnableSimbot
 @EnableSimbot
 @SpringBootApplication
 class MyApplication
-
-fun main(args: Array<String>) {
-    runApplication<MyApplication>(*args)
-}
 ```
 
 </tab>
@@ -68,9 +66,7 @@ import love.forte.simbot.spring2.EnableSimbot;
 @EnableSimbot
 @SpringBootApplication
 public class MyApplication {
-    public static void main(String[] args) {
-        SpringApplication.run(MyApplication.class, args);
-    }
+    // 保留已有的启动入口。
 }
 ```
 
@@ -82,6 +78,10 @@ public class MyApplication {
 前往
 <a href="Spring-Boot.md#编写事件处理器">编写事件处理器</a>
 了解更多。
+
+### 注册拦截器
+
+在 `love.forte.simbot.spring2.configuration.application.SimbotApplicationPreConfigurer` 中，可以通过 simbot `Application` 的 `interceptorManager` 在 Bot 自动加载前注册应用拦截器。参见 [注册拦截器](advanced-interceptor.md#register-interceptors)。
 
 ### 安装组件以及组件配置
 

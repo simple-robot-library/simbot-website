@@ -80,36 +80,7 @@ var mono = Mono.fromFuture(future);
 </tab>
 <tab title="Spring">
 
-在 Spring 中，`Application` 的构建由 starter 处理。
-
-<tabs group="code">
-<tab title="Kotlin" group-key="Kotlin">
-
-```Kotlin
-@SpringBootApplication
-@EnableSimbot // Enable simbot
-class Main
-
-fun main(args: Array<String>) {
-    runApplication<Main>(*args)
-}
-```
-
-</tab>
-<tab title="Java" group-key="Java">
-
-```Java
-@SpringBootApplication
-@EnableSimbot // Enable simbot
-public class Main {
-    public static void main(String[] args) {
-        SpringApplication.run(Main.class, args);
-    }
-}
-```
-
-</tab>
-</tabs>
+在 Spring Boot 启动类上添加 `@EnableSimbot` 后，starter 会创建 `Application`。具体用法参见 [启用 simbot](Spring-Boot.md#启用-simbot)。
 </tab>
 </tabs>
 
@@ -184,16 +155,15 @@ eventListenerRegistrar.register(
 </tab>
 <tab title="Spring">
 
+在 Spring 管理的 `@Component` 中声明监听方法。
+
 <tabs group="code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-@Component
-open class MyHandles {
-    @Listener
-    suspend fun onEvent(event: Event) {
-        println("收到事件: $event")
-    }
+@Listener
+suspend fun onEvent(event: Event) {
+    println("收到事件: $event")
 }
 ```
 
@@ -201,36 +171,27 @@ open class MyHandles {
 <tab title="Java" group-key="Java">
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    public CompletableFuture<?> onEvent(Event event) {
-        System.out.println("收到事件: " + event)
-        return CompletableFuture.completedFuture(42);
-    }
+@Listener
+public CompletableFuture<?> onEvent(Event event) {
+    System.out.println("收到事件: " + event);
+    return CompletableFuture.completedFuture(42);
 }
 ```
 {switcher-key="%ja%"}
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    public void onEvent(Event event) {
-        System.out.println("收到事件: " + event)
-    }
+@Listener
+public void onEvent(Event event) {
+    System.out.println("收到事件: " + event);
 }
 ```
 {switcher-key="%jb%"}
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    public Mono<?> onEvent(Event event) {
-        System.out.println("收到事件: " + event)
-        return Mono.just(42);
-    }
+@Listener
+public Mono<?> onEvent(Event event) {
+    System.out.println("收到事件: " + event);
+    return Mono.just(42);
 }
 ```
 {switcher-key="%jr%"}
@@ -322,16 +283,15 @@ eventListenerRegistrar.register(
 </tab>
 <tab title="Spring">
 
+将监听方法的参数换成具体的事件类型。
+
 <tabs group="code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-@Component
-class MyHandles1 {
-    @Listener
-    suspend fun onEvent(event: ChatGroupMessageEvent) {
-        println("收到事件: $event")
-    }
+@Listener
+suspend fun onEvent(event: ChatGroupMessageEvent) {
+    println("收到事件: $event")
 }
 ```
 
@@ -339,36 +299,27 @@ class MyHandles1 {
 <tab title="Java" group-key="Java">
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    public CompletableFuture<?> onEvent(ChatGroupMessageEvent event) {
-        System.out.println("收到事件: " + event)
-        return CompletableFuture.completedFuture(42);
-    }
+@Listener
+public CompletableFuture<?> onEvent(ChatGroupMessageEvent event) {
+    System.out.println("收到事件: " + event);
+    return CompletableFuture.completedFuture(42);
 }
 ```
 {switcher-key="%ja%"}
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    public void onEvent(ChatGroupMessageEvent event) {
-        System.out.println("收到事件: " + event)
-    }
+@Listener
+public void onEvent(ChatGroupMessageEvent event) {
+    System.out.println("收到事件: " + event);
 }
 ```
 {switcher-key="%jb%"}
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    public Mono<?> onEvent(ChatGroupMessageEvent event) {
-        System.out.println("收到事件: " + event)
-        return Mono.just(42);
-    }
+@Listener
+public Mono<?> onEvent(ChatGroupMessageEvent event) {
+    System.out.println("收到事件: " + event);
+    return Mono.just(42);
 }
 ```
 {switcher-key="%jr%"}
@@ -391,37 +342,17 @@ public class MyHandles {
 </tab>
 <tab title="Spring">
 
-<tip title="匹配失效？">
-
-一个常见的问题：当消息链中同时存在纯文本消息和其他类型的消息时，
-`@Filter("文字")` 的匹配会“失效” ——
-
-这实际上是因为当使用 `@Filter` 匹配时，被提取出的消息链中的纯文本消息存在一些**空字符**。
-比如原消息是 `你好 @某用户`，此时提取出的纯文本消息是 `"你好 "`，这里结尾处有一个空字符。
-而当使用 `@Filter("你好")` 进行匹配时，默认的匹配方式是正则全文匹配，
-因此就会产生类似这种效果：
-
-```
-"你好".matches("你好 ")
-```
-
-进而导致匹配失败。
-
-最简单的解决办法是加上注解 `@ContentTrim` 来表示提取出来用于匹配的纯文本内容先进行 `trim` 去除空字符后再匹配。
-
-</tip>
+`@Filter` 默认对提取的纯文本进行正则全文匹配。例如，消息 `你好 @某用户` 提取后可能带有尾随空格，添加 `@ContentTrim` 可在匹配前清理首尾空白。
 
 <tabs group="code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-@Component
-class MyHandles1 {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    suspend fun onEvent(event: ChatGroupMessageEvent) {
-        println("收到事件: $event")
-    }
+@Listener
+@Filter("你好")
+@ContentTrim
+suspend fun onEvent(event: ChatGroupMessageEvent) {
+    println("收到事件: $event")
 }
 ```
 
@@ -429,40 +360,33 @@ class MyHandles1 {
 <tab title="Java" group-key="Java">
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    public CompletableFuture<?> onEvent(ChatGroupMessageEvent event) {
-        System.out.println("收到事件: " + event)
-        return CompletableFuture.completedFuture(42);
-    }
+@Listener
+@Filter("你好")
+@ContentTrim
+public CompletableFuture<?> onEvent(ChatGroupMessageEvent event) {
+    System.out.println("收到事件: " + event);
+    return CompletableFuture.completedFuture(42);
 }
 ```
 {switcher-key="%ja%"}
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    public void onEvent(ChatGroupMessageEvent event) {
-        System.out.println("收到事件: " + event)
-    }
+@Listener
+@Filter("你好")
+@ContentTrim
+public void onEvent(ChatGroupMessageEvent event) {
+    System.out.println("收到事件: " + event);
 }
 ```
 {switcher-key="%jb%"}
 
-
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    public Mono<?> onEvent(ChatGroupMessageEvent event) {
-        System.out.println("收到事件: " + event)
-        return Mono.just(42);
-    }
+@Listener
+@Filter("你好")
+@ContentTrim
+public Mono<?> onEvent(ChatGroupMessageEvent event) {
+    System.out.println("收到事件: " + event);
+    return Mono.just(42);
 }
 ```
 {switcher-key="%jr%"}
@@ -474,213 +398,103 @@ public class MyHandles {
 
 ### 信息获取
 
-> 此处(以及后续内容)忽略**核心库**或**Spring**环境的差异，环境差异不影响事件类型内的API。
-> 下文以 Spring 环境为假设进行示例（因为代码会相对简洁，便于展示）。
+以下片段中的 `event` 为 `ChatGroupMessageEvent`。可以在监听方法内读取消息内容和所在群。异步或响应式监听器可返回 `groupInfo`，使调度器能够等待结果。
 
 <tabs group="code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-@Component
-class MyHandles1 {
-    @Listener
-    @Filter("你好")
-    suspend fun onEvent(event: ChatGroupMessageEvent) {
-        println(event.id)
-        println(event.time)
-        
-        // 消息内容，消息相关的事件中会有
-        println(event.messageContent)
-        // 消息内容中的纯文本内容
-        println(event.messageContent.plainText)
-        // 消息内容中的消息链
-        println(event.messageContent.messages)
-        
-        // 事件主体，这里是‘聊天群消息事件’中的‘聊天群’
-        val group = event.content()
-        println(group.id)
-        println(group.name)
-        // ...
-    }
-}
+println(event.id)
+println(event.time)
+println(event.messageContent.plainText)
+
+val group = event.content()
+println(group.id)
+println(group.name)
 ```
 
 </tab>
 <tab title="Java" group-key="Java">
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    public void onEvent(ChatGroupMessageEvent event) {
-        System.out.println(event.getId());
-        System.out.println(event.getTime());
+System.out.println(event.getId());
+System.out.println(event.getTime());
+System.out.println(event.getMessageContent().getPlainText());
 
-        // 消息内容，消息相关的事件中会有
-        var messageContent = event.getMessageContent();
-        System.out.println(messageContent);
-        // 消息内容中的纯文本内容
-        System.out.println(messageContent.getPlainText());
-        // 消息内容中的消息链
-        System.out.println(messageContent.getMessages());
-        
-        // 事件主体，这里是‘聊天群消息事件’中的‘聊天群’
-        event.getContentAsync().thenAccept(group -> {
-            System.out.println(group.getId());
-            System.out.println(group.getName());
-        });
-        
-        // 异步处理倒也并非必须返回Future
-        // 如果上述逻辑都并非阻塞，也不打算让后续处理函数等待它们完成
-        // 那么就可以不用返回
-    }
-}
+var groupInfo = event.getContentAsync().thenAccept(group -> {
+    System.out.println(group.getId());
+    System.out.println(group.getName());
+});
 ```
 {switcher-key="%ja%"}
 
-
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    public void onEvent(ChatGroupMessageEvent event) {
-        System.out.println(event.getId());
-        System.out.println(event.getTime());
+System.out.println(event.getId());
+System.out.println(event.getTime());
+System.out.println(event.getMessageContent().getPlainText());
 
-        // 消息内容，消息相关的事件中会有
-        var messageContent = event.getMessageContent();
-        System.out.println(messageContent);
-        // 消息内容中的纯文本内容
-        System.out.println(messageContent.getPlainText());
-        // 消息内容中的消息链
-        System.out.println(messageContent.getMessages());
-        
-        // 事件主体，这里是‘聊天群消息事件’中的‘聊天群’
-        var group = event.getContent();
-        System.out.println(group.getId());
-        System.out.println(group.getName());
-    }
-}
+var group = event.getContent();
+System.out.println(group.getId());
+System.out.println(group.getName());
 ```
 {switcher-key="%jb%"}
 
-
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    public void onEvent(ChatGroupMessageEvent event) {
-        System.out.println(event.getId());
-        System.out.println(event.getTime());
+System.out.println(event.getId());
+System.out.println(event.getTime());
+System.out.println(event.getMessageContent().getPlainText());
 
-        // 消息内容，消息相关的事件中会有
-        var messageContent = event.getMessageContent();
-        System.out.println(messageContent);
-        // 消息内容中的纯文本内容
-        System.out.println(messageContent.getPlainText());
-        // 消息内容中的消息链
-        System.out.println(messageContent.getMessages());
-    
-        // 事件主体，这里是‘聊天群消息事件’中的‘聊天群’
-        Mono.from(event.getContentReactive())
-                // 异步中处理
-                .subscribe(group -> {
-                    System.out.println(group.getId());
-                    System.out.println(group.getName());
-                }); 
-    
-        // 响应式处理倒也并非必须返回响应式或可收集结果
-        // 如果上述逻辑都并非阻塞，也不打算让后续处理函数等待它们完成
-        // 那么就可以不用返回
-    }
-}
+var groupInfo = Mono.from(event.getContentReactive()).doOnNext(group -> {
+    System.out.println(group.getId());
+    System.out.println(group.getName());
+});
 ```
 {switcher-key="%jr%"}
 
 </tab>
 </tabs>
+
+通过 `event.messageContent.messages` 或 Java 的 `event.getMessageContent().getMessages()` 可以读取完整消息链。
 
 ### 回复/发送消息
 
+先回复当前消息，再向事件所在的群发送一条消息。异步或响应式监听器可以返回 `sent`，让调度器等待发送完成。
+
 <tabs group="code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-@Component
-class MyHandles1 {
-    @Listener
-    @Filter("你好")
-    suspend fun onEvent(event: ChatGroupMessageEvent) {
-        // 回复"你也好"成功后，
-        // 再向群内直接发送"你好呀"
-        event.reply("你也好")
-        event.content().send("你好呀")
-    }
-}
+event.reply("你也好")
+event.content().send("你好呀")
 ```
 
 </tab>
 <tab title="Java" group-key="Java">
 
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    public CompletableFuture<?> onEvent(ChatGroupMessageEvent event) {
-        // 回复"你也好"成功后，
-        // 再向群内直接发送"你好呀"
-        return event.replyAsync("你也好")
-                .thenCompose(r -> event.getContentAsync())
-                .thenCompose(group -> group.sendAsync("你好呀"));
-    }
-}
+var sent = event.replyAsync("你也好")
+        .thenCompose(receipt -> event.getContentAsync())
+        .thenCompose(group -> group.sendAsync("你好呀"));
 ```
 {switcher-key="%ja%"}
 
-
 ```Java
-@Component
-public class MyHandles {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    public void onEvent(ChatGroupMessageEvent event) {
-        // 回复"你也好"成功后，
-        // 再向群内直接发送"你好呀"
-        event.replyBlocking("你也好");
-        event.getContent().sendBlocking("你好呀");
-    }
-}
+event.replyBlocking("你也好");
+event.getContent().sendBlocking("你好呀");
 ```
 {switcher-key="%jb%"}
 
-
 ```Java
-import reactor.core.publisher.Mono;
-
-@Component
-public class MyHandles {
-    @Listener
-    @Filter("你好") // 匹配消息中的纯文本内容
-    public Mono<Void> onEvent(ChatGroupMessageEvent event) {
-        // 回复"你也好"成功后，
-        // 再向群内直接发送"你好呀"
-        return Mono.from(event.replyReactive("你也好"))
-                .then(Mono.from(event.getContentReactive())
-                        .flatMap(group ->
-                                Mono.from(group.sendReactive("你好呀"))
-                        )
-                ).then();
-    }
-}
+var sent = Mono.from(event.replyReactive("你也好"))
+        .then(Mono.from(event.getContentReactive()))
+        .flatMap(group -> Mono.from(group.sendReactive("你好呀")));
 ```
 {switcher-key="%jr%"}
 
 </tab>
 </tabs>
+
+有关如何传入 [发送与回复选项](basic-messages.md#send-options)，请参阅消息指南。
 
 
 ## 组件协同
