@@ -452,13 +452,10 @@ var messagesDecoded = json.decodeFromString(Messages.serializer(), jsonStr);
 
 ## 消息的发送
 
-消息的发送功能主要定义在 `SendSupport` 和 `ReplySupport` 这两个接口中, 命名为 `send` 或 `reply`。
-它们含义不同, 主要面向实现的目标也不同, 但是核心的功能是相同的：发送消息。
+`SendSupport.send` 向目标发送消息，`ReplySupport.reply` 回复当前事件。回复可能按组件规则附加引用等信息。`ReplySupport`
+的使用场景见 [消息事件](basic-event.md#d-message-event)，这里以 `SendSupport` 为例。
 
-`ReplySupport` 已经在 [事件-消息事件](basic-event.md#d-message-event) 中出现过了, 
-那么这里便使用 `SendSupport` 做介绍。
-
-`send` 支持使用字符串文本、`Messages` 和 `MessageContent` 这三个类型作为发的消息内容。
+`send` 支持字符串文本、`Message` 和 `MessageContent`。`Message` 可以是单个消息元素或消息链 `Messages`。
 
 <tabs group="Code">
 <tab title="Kotlin" group-key="Kotlin">
@@ -485,6 +482,13 @@ sendSupport.sendBlocking(messageContent);
 ```
 {switcher-key="%jb%"}
 
+```Java
+Mono.from(sendSupport.sendReactive("text")).subscribe();
+Mono.from(sendSupport.sendReactive(messages)).subscribe();
+Mono.from(sendSupport.sendReactive(messageContent)).subscribe();
+```
+{switcher-key="%jr%"}
+
 </tab>
 </tabs>
 
@@ -500,7 +504,11 @@ sendSupport.sendBlocking(messageContent);
 | `SendOption` | `SendSupport.send(...)` | 为主动发送指定参数，例如组件定义的消息模板。 |
 | `ReplyOption` | `ReplySupport.reply(...)` | 为当前回复指定参数，例如更改引用目标或省略引用。 |
 
-`SendOption` 和 `ReplyOption` 位于 `love.forte.simbot.ability`，均可由组件扩展。具体选项的适用范围、默认值和冲突规则见对应的组件文档。以下示例中的 `sendOption` 和 `replyOption` 分别代表该入口支持的 `SendOption` 和 `ReplyOption`。一次调用可以传入多个选项。
+`SendOption` 和 `ReplyOption` 位于 `love.forte.simbot.ability`
+，是两个独立的接口。组件可根据需要提供携带参数的选项类型，也可以让同一类型实现两个接口，供发送和回复共用。具体选项的适用范围、默认值和冲突规则见对应的组件文档。
+
+以下示例中的 `sendOption` 和 `replyOption` 分别代表该入口支持的 `SendOption` 和 `ReplyOption`
+。一次调用可以传入多个选项，重复或冲突选项的处理规则由实现方定义。
 
 <tabs group="Code">
 <tab title="Kotlin" group-key="Kotlin">
@@ -534,13 +542,21 @@ var replied = replySupport.replyReactive("收到", replyOption);
 </tab>
 </tabs>
 
-实现方通常会忽略未知的扩展选项。已识别的选项无法满足时，应抛出明确的异常。`SendSupport` 的默认重载会委托到无选项方法。`ReplySupport` 的默认重载也会委托处理扩展选项，遇到无法处理的 `StandardReplyOption` 时会在发送前抛出 `UnsupportedOperationException`。
+异步调用通过 `CompletableFuture` 提供回执，响应式调用通过 `Publisher` 发布回执。响应式结果需要订阅才会发送，也可继续组合后交给框架订阅。本文用
+Reactor 的 `Mono.from(...)` 组合和订阅结果，所需依赖见 [Java 友好](java-friendly.md)。
 
-在接入 [消息发送拦截](advanced-message-send-interception.md) 的入口，拦截器可以读取或整体替换选项。初始上下文按调用顺序保留显式选项，发送终端依据最终选项构造请求并补全组件默认值。实际发送成功后，组件会异步投递 [`MessageSentEvent`](basic-event.md#message-sent-event)。
+实现方通常会忽略未知的扩展选项。已识别的选项无法满足时，应抛出明确的异常。`SendSupport` 的默认重载会忽略选项并委托到无选项方法。
+`ReplySupport` 的默认重载会忽略扩展选项并委托到无选项方法，遇到 `StandardReplyOption` 时会在发送前抛出
+`UnsupportedOperationException`。实现方需要覆写这些重载以支持相应选项。
+
+在接入 [消息发送拦截](advanced-message-send-interception.md)
+的入口，拦截器可以读取或整体替换选项。初始上下文按传入顺序保留显式选项，发送终端依据最终选项构造请求并补全组件默认值。默认引用不会加入初始选项列表。移除显式引用选项后，回复仍可能补全默认引用。需要省略引用时，可使用下面的标准回复选项。实际发送成功后，组件会异步投递 [
+`MessageSentEvent`](basic-event.md#message-sent-event)。
 
 #### 标准回复选项 {id="standard-reply-options"}
 
-`StandardReplyOption` 定义通用的回复选项。标准组件实现支持 `NO_REFERENCE`，用于省略回复默认添加的引用，以及直接传入 `MessageContent` 时继承的引用。
+`StandardReplyOption` 是定义通用回复选项的枚举，实现 `ReplyOption`。标准组件实现支持 `NO_REFERENCE`，用于省略回复默认添加的引用，以及直接传入
+`MessageContent` 时继承的引用。
 
 <tabs group="Code">
 <tab title="Kotlin" group-key="Kotlin">
@@ -574,15 +590,14 @@ var receipt = replySupport.replyReactive("收到", StandardReplyOption.NO_REFERE
 
 ### 发送回执 MessageReceipt
 
-当一个消息发送成功没有出错时, 便会返回一个回执 `MessageReceipt`。
-`MessageReceipt` 继承了 `DeleteSupport`, 因此也可以使用 `delete(...)` 来进行“删除”行为, 
-同样的, 如果平台的实现不支持, 也可能会抛出 `UnsupportedOperationException`。
+消息发送成功后返回回执 `MessageReceipt`。它继承 `DeleteSupport`，可通过 `delete(...)` 删除已发送的消息。平台不支持删除时，可能抛出
+`UnsupportedOperationException`。
 
 <tabs group="Code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-val receipt = sendSupport.send(...)
+val receipt = sendSupport.send("text")
 receipt.delete() // 试着删除它
 ```
 
@@ -590,17 +605,24 @@ receipt.delete() // 试着删除它
 <tab title="Java" group-key="Java">
 
 ```Java
-sendSupport.sendAsync(...)
+sendSupport.sendAsync("text")
         // 试着删除它...
         .thenCompose(DeleteSupport::deleteAsync);
 
 ```
 {switcher-key="%ja%"}
 ```Java
-var receipt = sendSupport.sendBlocking(...);
+var receipt = sendSupport.sendBlocking("text");
 receipt.deleteBlocking(); // 试着删除它
 ```
 {switcher-key="%jb%"}
+
+```Java
+Mono.from(sendSupport.sendReactive("text"))
+        .flatMap(receipt -> Mono.from(receipt.deleteReactive()))
+        .subscribe();
+```
+{switcher-key="%jr%"}
 
 </tab>
 </tabs>

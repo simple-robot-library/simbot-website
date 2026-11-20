@@ -21,9 +21,7 @@ switcher-label: JavaAPI风格
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-import love.forte.simbot.core.application.launchSimpleApplication
-
-suspend fun launch() = launchSimpleApplication {
+launchSimpleApplication {
     eventDispatcher {
         addDispatchInterceptor {
             println(eventContext.event)
@@ -36,19 +34,13 @@ suspend fun launch() = launchSimpleApplication {
 </tab>
 <tab title="Java" group-key="Java">
 
-调度拦截器的回调同步返回 `Flow<EventResult>`。以下方法适用于三种 Java API 风格。
+调度拦截器的回调同步返回 `Flow<EventResult>`。在应用工厂的配置回调中，通过 `configurer` 注册，三种 Java API 风格的写法相同。
 
 ```Java
-import love.forte.simbot.application.ApplicationFactoryConfigurer;
-
-public class DispatchInterception {
-    public static void configure(ApplicationFactoryConfigurer<?, ?, ?> configurer) {
-        configurer.eventDispatcher(dispatcher -> dispatcher.addDispatchInterceptor(context -> {
-            System.out.println(context.getEventContext().getEvent());
-            return context.invoke();
-        }));
-    }
-}
+configurer.eventDispatcher(dispatcher -> dispatcher.addDispatchInterceptor(context -> {
+    System.out.println(context.getEventContext().getEvent());
+    return context.invoke();
+}));
 ```
 
 </tab>
@@ -63,26 +55,20 @@ public class DispatchInterception {
 调用 `invoke()` 继续执行，或通过 `invoke(eventListenerContext)` 传递替换后的监听器上下文。直接返回 `EventResult.empty()` 会跳过当前监听器和这条链的剩余拦截器。整个调度是否继续执行后续监听器由结果的 `isTruncated` 决定。
 
 下面的示例只为一个监听器安装拦截器，并在放行前清理用于匹配的文本。`plainText` 的改动会传递给这个监听器的后续拦截器和过滤逻辑。
+Kotlin 示例使用 `application.listeners` 和 `process` 扩展函数，Java 示例中的 `dispatcher` 为应用的事件调度器。
 
 <tabs group="Code">
 <tab title="Kotlin" group-key="Kotlin">
 
 ```Kotlin
-import love.forte.simbot.application.Application
-import love.forte.simbot.application.listeners
-import love.forte.simbot.event.Event
-import love.forte.simbot.event.process
-
-fun registerListener(application: Application) {
-    application.listeners {
-        process<Event>(propertiesConsumer = {
-            addInterceptor {
-                eventListenerContext.plainText = eventListenerContext.plainText?.trim()
-                invoke()
-            }
-        }) { event ->
-            println(event)
+application.listeners {
+    process<Event>(propertiesConsumer = {
+        addInterceptor {
+            eventListenerContext.plainText = eventListenerContext.plainText?.trim()
+            invoke()
         }
+    }) { event ->
+        println(event)
     }
 }
 ```
@@ -93,74 +79,45 @@ fun registerListener(application: Application) {
 阻塞回调使用 `EventInterceptors.block`，异步回调使用 `EventInterceptors.async`。响应式监听器可以配合异步拦截器。
 
 ```Java
-import love.forte.simbot.event.EventDispatcher;
-import love.forte.simbot.event.EventInterceptors;
-import love.forte.simbot.event.EventListeners;
-import love.forte.simbot.event.EventResult;
-
-public class EventInterception {
-    public static void registerListener(EventDispatcher dispatcher) {
-        dispatcher.register(properties -> properties.addInterceptor(
-                EventInterceptors.block(context -> {
-                    var listenerContext = context.getSource().getEventListenerContext();
-                    var text = listenerContext.getPlainText();
-                    listenerContext.setPlainText(text == null ? null : text.trim());
-                    return context.invoke();
-                })),
-                EventListeners.block(context -> {
-                    System.out.println(context.getEvent());
-                    return EventResult.empty();
-                }));
-    }
-}
+dispatcher.register(properties -> properties.addInterceptor(
+        EventInterceptors.block(context -> {
+            var listenerContext = context.getSource().getEventListenerContext();
+            var text = listenerContext.getPlainText();
+            listenerContext.setPlainText(text == null ? null : text.trim());
+            return context.invoke();
+        })),
+        EventListeners.block(context -> {
+            System.out.println(context.getEvent());
+            return EventResult.empty();
+        }));
 ```
 {switcher-key="%jb%"}
 
 ```Java
-import love.forte.simbot.event.EventDispatcher;
-import love.forte.simbot.event.EventInterceptors;
-import love.forte.simbot.event.EventListeners;
-import love.forte.simbot.event.EventResult;
-import java.util.concurrent.CompletableFuture;
-
-public class EventInterception {
-    public static void registerListener(EventDispatcher dispatcher) {
-        dispatcher.register(properties -> properties.addInterceptor(
-                EventInterceptors.async(context -> {
-                    var listenerContext = context.getSource().getEventListenerContext();
-                    var text = listenerContext.getPlainText();
-                    listenerContext.setPlainText(text == null ? null : text.trim());
-                    return context.invoke();
-                })),
-                EventListeners.async(context -> {
-                    System.out.println(context.getEvent());
-                    return CompletableFuture.completedFuture(EventResult.empty());
-                }));
-    }
-}
+dispatcher.register(properties -> properties.addInterceptor(
+        EventInterceptors.async(context -> {
+            var listenerContext = context.getSource().getEventListenerContext();
+            var text = listenerContext.getPlainText();
+            listenerContext.setPlainText(text == null ? null : text.trim());
+            return context.invoke();
+        })),
+        EventListeners.async(context -> {
+            System.out.println(context.getEvent());
+            return CompletableFuture.completedFuture(EventResult.empty());
+        }));
 ```
 {switcher-key="%ja%"}
 
 ```Java
-import love.forte.simbot.event.EventDispatcher;
-import love.forte.simbot.event.EventInterceptors;
-import love.forte.simbot.event.EventListeners;
-import love.forte.simbot.event.EventResult;
-import reactor.core.publisher.Mono;
-
-public class EventInterception {
-    public static void registerListener(EventDispatcher dispatcher) {
-        dispatcher.register(properties -> properties.addInterceptor(
-                EventInterceptors.async(context -> {
-                    var listenerContext = context.getSource().getEventListenerContext();
-                    var text = listenerContext.getPlainText();
-                    listenerContext.setPlainText(text == null ? null : text.trim());
-                    return context.invoke();
-                })),
-                EventListeners.nonBlock(context ->
-                        EventResult.of(Mono.fromRunnable(() -> System.out.println(context.getEvent())))));
-    }
-}
+dispatcher.register(properties -> properties.addInterceptor(
+        EventInterceptors.async(context -> {
+            var listenerContext = context.getSource().getEventListenerContext();
+            var text = listenerContext.getPlainText();
+            listenerContext.setPlainText(text == null ? null : text.trim());
+            return context.invoke();
+        })),
+        EventListeners.nonBlock(context ->
+                EventResult.of(Mono.fromRunnable(() -> System.out.println(context.getEvent())))));
 ```
 {switcher-key="%jr%"}
 
@@ -206,7 +163,7 @@ suspend fun handle(event: Event) {
 </tab>
 <tab title="Java" group-key="Java">
 
-将工厂放在 `TrimFactory.java` 中。阻塞和异步写法分别通过对应的 `EventInterceptors` 工厂创建监听器拦截器。采用响应式监听函数时，可以搭配异步工厂。
+阻塞和异步写法分别通过对应的 `EventInterceptors` 工厂创建监听器拦截器。采用响应式监听函数时，可以搭配异步工厂。
 
 ```Java
 import love.forte.simbot.event.EventInterceptors;
@@ -278,16 +235,10 @@ public class TrimFactory implements AnnotationEventInterceptorFactory {
 </if>
 
 ```Java
-import love.forte.simbot.event.Event;
-import love.forte.simbot.quantcat.common.annotations.Interceptor;
-import love.forte.simbot.quantcat.common.annotations.Listener;
-
-public class AnnotatedListener {
-    @Listener
-    @Interceptor(TrimFactory.class)
-    public void handle(Event event) {
-        System.out.println(event);
-    }
+@Listener
+@Interceptor(TrimFactory.class)
+public void handle(Event event) {
+    System.out.println(event);
 }
 ```
 
